@@ -1,0 +1,26 @@
+# Environments
+.env
+.env.local
+.env.*.local
+
+# Node / Next.js
+frontend/node_modules/
+frontend/.next/
+frontend/out/
+
+# Java / Maven
+backend/target/
+backend/.mvn/
+*.jar
+
+# Python
+nlp-service/__pycache__/
+nlp-service/.venv/
+nlp-service/venv/
+*.pyc
+
+# IDE / OS
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,39 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  --unilins-navy: #111147;
+  --unilins-navy-deep: #0e0e36;
+  --unilins-orange: #ef7f1a;
+  --unilins-orange-bright: #fb7a2c;
+  --unilins-red: #cb3005;
+  --unilins-white: #fefefe;
+  --bg-primary: var(--unilins-white);
+  --text-primary: var(--unilins-navy);
+}
+
+.dark {
+  color-scheme: dark;
+  --bg-primary: var(--unilins-navy-deep);
+  --text-primary: var(--unilins-white);
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+}
+
+::selection {
+  background: rgb(239 127 26 / 22%);
+}
+
+:focus-visible {
+  outline-color: var(--unilins-orange);
+}

@@ -1,0 +1,39 @@
+{
+  "dataset_name": "Corpus Educacional COVID-19 (2020-2023) — Metadados de Referência",
+  "description": "Metadados de fontes públicas documentadas para contextualização e práticas de Mineração de Texto.",
+  "sources": [
+    {
+      "id": "oms-2020",
+      "title": "Comunicados e Situação Global da COVID-19",
+      "source_name": "Organização Mundial da Saúde (OMS)",
+      "source_url": "https://www.who.int/emergencies/diseases/novel-coronavirus-2019",
+      "period": "2020-2023",
+      "doc_type": "Comunicados oficiais e relatórios técnicos",
+      "language": "pt-BR / en",
+      "license": "Acesso público institucional (OMS)",
+      "limitations": "Textos traduzidos podem apresentar variações terminológicas."
+    },
+    {
+      "id": "ms-2021",
+      "title": "Boletins Epidemiológicos e Plano Nacional de Operacionalização da Vacinação",
+      "source_name": "Ministério da Saúde do Brasil",
+      "source_url": "https://www.gov.br/saude/pt-br/assuntos/coronavirus",
+      "period": "2020-2023",
+      "doc_type": "Boletins e notas técnicas",
+      "language": "pt-BR",
+      "license": "Domínio público / Lei de Acesso à Informação",
+      "limitations": "Mudanças de formato dos boletins ao longo dos anos."
+    },
+    {
+      "id": "fiocruz-2021",
+      "title": "Observatório COVID-19 Fiocruz — Análises e Notas",
+      "source_name": "Fundação Oswaldo Cruz (Fiocruz)",
+      "source_url": "https://portal.fiocruz.br/observatorio-covid-19",
+      "period": "2020-2023",
+      "doc_type": "Notas técnicas e artigos de divulgação científica",
+      "language": "pt-BR",
+      "license": "Acesso aberto institucional",
+      "limitations": "Foco em vigilância epidemiológica e saúde pública brasileira."
+    }
+  ]
+}
