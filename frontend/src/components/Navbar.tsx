@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { Menu, Moon, Sun, X } from "lucide-react";
 import { getCurrentUser, UserProfile } from "@/lib/api";
+import { GoogleIcon } from "@/components/GoogleIcon";
 
 const LOGO_COLOR = "https://unilins.edu.br/wp-content/uploads/2026/07/Logo-unilins-cor-scaled-1.png";
 const LOGO_DARK = "https://unilins.edu.br/wp-content/uploads/2026/07/Logo-unilins-Laranja-branco-scaled-1.png";
@@ -36,6 +37,7 @@ export function Navbar() {
   }, []);
 
   const links = [
+    { href: "/equipe", label: "Equipe" },
     { href: "/#modulos", label: "Módulos" },
     { href: "/#demo", label: "Demonstração" },
     { href: "/covid-19", label: "Painel COVID-19" },
@@ -53,10 +55,11 @@ export function Navbar() {
           href="/login"
           onClick={mobile ? () => setMenuOpen(false) : undefined}
           className={mobile
-            ? "mt-2 rounded-lg bg-navy-900 px-3 py-2.5 text-center font-semibold text-white dark:bg-tech-600"
-            : "rounded-lg bg-navy-900 px-4 py-2 text-sm font-semibold text-white transition hover:bg-navy-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tech-600 dark:bg-tech-600 dark:hover:bg-tech-500"}
+            ? "mt-2 inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-navy-900 px-3 py-2.5 text-center font-semibold text-white dark:bg-tech-600"
+            : "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg bg-navy-900 px-3 py-2 text-sm font-semibold text-white transition hover:bg-navy-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tech-600 dark:bg-tech-600 dark:hover:bg-tech-500"}
         >
-          Entrar
+          <GoogleIcon className="h-4 w-4 shrink-0" />
+          <span>Entrar com o Google</span>
         </Link>
       );
     }
@@ -98,7 +101,7 @@ export function Navbar() {
           </span>
         </Link>
 
-        <nav aria-label="Navegação principal" className="hidden items-center gap-5 text-sm font-medium text-slate-700 dark:text-slate-200 lg:flex">
+        <nav aria-label="Navegação principal" className="hidden items-center gap-3 text-sm font-medium text-slate-700 dark:text-slate-200 lg:flex">
           {links.map((link) => (
             <Link key={link.href} href={link.href} className="transition hover:text-tech-600 dark:hover:text-tech-400">
               {link.label}

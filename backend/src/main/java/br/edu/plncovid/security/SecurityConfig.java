@@ -52,7 +52,8 @@ public class SecurityConfig {
                     "/swagger-ui/**",
                     "/v3/api-docs/**"
                 ).permitAll()
-                .requestMatchers("/api/admin/**").hasAnyRole("PROFESSOR", "ADMIN")
+                // AdminController verifies the signed session cookie and the current database role.
+                .requestMatchers("/api/admin/**").permitAll()
                 // StudentController validates the signed HttpOnly cookie itself.
                 .requestMatchers("/api/student/**").permitAll()
                 .anyRequest().authenticated()

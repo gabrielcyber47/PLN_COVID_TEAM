@@ -26,6 +26,7 @@ export default function RootLayout({
             <p>Unilins · Mineração de Texto e Processamento de Linguagem Natural</p>
             <nav aria-label="Links institucionais" className="flex gap-5">
               <a href="/sobre" className="transition hover:text-tech-600">Sobre o projeto</a>
+              <a href="/equipe" className="transition hover:text-tech-600">Equipe</a>
               <a href="/privacidade" className="transition hover:text-tech-600">Privacidade</a>
             </nav>
           </div>

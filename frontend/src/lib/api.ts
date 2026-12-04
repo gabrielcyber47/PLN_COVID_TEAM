@@ -27,7 +27,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
   });
   const data = await res.json().catch(() => ({}));
   if (!res.ok) {
-    throw new Error(data.error || "Erro ao comunicar com o servidor.");
+    throw new Error(data.detail || data.message || data.error || "Erro ao comunicar com o servidor.");
   }
   return data as T;
 }

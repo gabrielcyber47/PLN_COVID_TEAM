@@ -13,6 +13,7 @@ import {
   FlaskConical,
   LogOut,
   PlayCircle,
+  Settings2,
   Trophy,
 } from "lucide-react";
 import { apiFetch, getCurrentUser, logoutUser, UserProfile } from "@/lib/api";
@@ -54,13 +55,6 @@ interface StudentModulesResponse {
   completedLessonIds: number[];
 }
 
-interface CompleteLessonResponse {
-  alreadyCompleted: boolean;
-  xpAwarded: number;
-  xp: number;
-  level: number;
-}
-
 function safeWebUrl(value?: string | null): string | null {
   if (!value) return null;
   try {
@@ -79,7 +73,6 @@ export default function DashboardPage() {
   const [completedIds, setCompletedIds] = useState<number[]>([]);
   const [ranking, setRanking] = useState<RankingEntry[]>([]);
   const [loading, setLoading] = useState(true);
-  const [busyLessonId, setBusyLessonId] = useState<number | null>(null);
   const [savingPreference, setSavingPreference] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
@@ -120,27 +113,6 @@ export default function DashboardPage() {
   async function refreshRanking() {
     const result = await apiFetch<{ ranking: RankingEntry[] }>("/student/ranking");
     setRanking(result.ranking);
-  }
-
-  async function handleCompleteLesson(lessonId: number) {
-    setBusyLessonId(lessonId);
-    setError(null);
-    setNotice(null);
-    try {
-      const result = await apiFetch<CompleteLessonResponse>(`/student/lessons/${lessonId}/complete`, {
-        method: "POST",
-      });
-      setCompletedIds((previous) => previous.includes(lessonId) ? previous : [...previous, lessonId]);
-      setUser((previous) => previous ? { ...previous, xp: result.xp, level: result.level } : previous);
-      setNotice(result.alreadyCompleted
-        ? "Esta aula já estava concluída; nenhum XP foi duplicado."
-        : `Aula concluída. Você ganhou ${result.xpAwarded} XP.`);
-      await refreshRanking();
-    } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Não foi possível concluir a aula.");
-    } finally {
-      setBusyLessonId(null);
-    }
   }
 
   async function handleToggleOptOut() {
@@ -216,6 +188,7 @@ export default function DashboardPage() {
               <Link href="/laboratorio" className="inline-flex items-center gap-2 rounded-lg border border-white/25 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tech-500">
                 <FlaskConical className="h-4 w-4" /> Laboratório
               </Link>
+              {user.role === "ADMIN" && <Link href="/admin" className="inline-flex items-center gap-2 rounded-lg border border-white/25 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tech-500"><Settings2 className="h-4 w-4" /> Administração</Link>}
               <button onClick={handleLogout} className="inline-flex items-center gap-2 rounded-lg bg-white px-4 py-2.5 text-sm font-semibold text-navy-900 transition hover:bg-orange-50 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tech-500">
                 <LogOut className="h-4 w-4" /> Sair
               </button>
@@ -249,7 +222,7 @@ export default function DashboardPage() {
             <div className="h-3 overflow-hidden rounded-full bg-slate-100 dark:bg-navy-900" role="progressbar" aria-label="Progresso de XP para o próximo nível" aria-valuemin={0} aria-valuemax={100} aria-valuenow={xpInCurrentLevel}>
               <div className="h-full rounded-full bg-tech-600 transition-all duration-500" style={{ width: `${xpInCurrentLevel}%` }} />
             </div>
-            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Faltam {xpToNextLevel} XP para o próximo nível. Cada aula concluída vale 50 XP.</p>
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">Faltam {xpToNextLevel} XP para o próximo nível. O XP da aula é creditado após a aprovação na avaliação.</p>
           </div>
         </div>
 
@@ -316,9 +289,7 @@ export default function DashboardPage() {
                               {done ? (
                                 <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700 dark:bg-green-900/25 dark:text-green-300"><CheckCircle2 className="h-4 w-4" /> Concluída</span>
                               ) : (
-                                <button type="button" disabled={busyLessonId === lesson.id} onClick={() => void handleCompleteLesson(lesson.id)} className="rounded-lg bg-tech-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-tech-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-900 disabled:cursor-wait disabled:opacity-60">
-                                  {busyLessonId === lesson.id ? "Salvando…" : "Concluir aula · +50 XP"}
-                                </button>
+                                <Link href={`/modulos?lesson=${lesson.id}`} className="rounded-lg bg-tech-600 px-3.5 py-2 text-xs font-bold text-white transition hover:bg-tech-500 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-navy-900">Fazer avaliação final</Link>
                               )}
                             </div>
 
