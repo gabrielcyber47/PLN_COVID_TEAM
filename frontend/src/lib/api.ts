@@ -1,4 +1,14 @@
-const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:8080/api";
+function getApiUrl(): string {
+  const configuredUrl = process.env.NEXT_PUBLIC_API_URL?.trim();
+
+  // Use the local Spring Boot API in development unless a URL was provided.
+  if (!configuredUrl && process.env.NODE_ENV === "development") {
+    return "http://localhost:8080/api";
+  }
+
+  // In production, calls go through the same-origin Vercel rewrite at /api.
+  return configuredUrl ? configuredUrl.replace(/\/+$/, "") : "/api";
+}
 
 export interface UserProfile {
   name: string;
@@ -11,7 +21,7 @@ export interface UserProfile {
 }
 
 export function getGoogleLoginUrl(): string {
-  return `${API_URL}/auth/google/login`;
+  return `${getApiUrl()}/auth/google/login`;
 }
 
 export async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
@@ -20,7 +30,7 @@ export async function apiFetch<T>(path: string, options: RequestInit = {}): Prom
     ...(options.headers as Record<string, string>),
   };
 
-  const res = await fetch(`${API_URL}${path}`, {
+  const res = await fetch(`${getApiUrl()}${path}`, {
     ...options,
     headers,
     credentials: "include",

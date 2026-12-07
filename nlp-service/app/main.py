@@ -1,9 +1,10 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, HTTPException
 from app.schemas import (
     TextRequest,
     MultiTextRequest,
     SimilarityRequest,
     TopicRequest,
+    ClassificationRequest,
     PreprocessResponse,
     FrequencyResponse,
     TfidfResponse,
@@ -59,3 +60,12 @@ def ner(req: TextRequest):
 @app.post("/analyze/topics", response_model=TopicResponse)
 def topics(req: TopicRequest):
     return nlp_engine.analyze_topics(req.documents, num_topics=req.num_topics, top_words=req.top_words)
+
+
+@app.post("/analyze/classification")
+def classification(req: ClassificationRequest):
+    examples = [example.model_dump() for example in req.examples]
+    try:
+        return nlp_engine.analyze_classification(examples)
+    except ValueError as exc:
+        raise HTTPException(status_code=422, detail=str(exc)) from exc
