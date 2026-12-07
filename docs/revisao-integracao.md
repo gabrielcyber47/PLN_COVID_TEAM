@@ -37,7 +37,7 @@ Severidade: **Alta** bloqueia a entrega; **Média** gera divergência visível o
 | 3 | Banco lista 10 módulos | `SELECT * FROM modules WHERE published` | Mesmos 8 módulos em todo o sistema | Módulos 9 (Desinformação) e 10 (Projeto Final) publicados e vazios; aparecem na Área do Aluno | Média | Integração (Vitor), após combinar com o grupo |
 | 4 | Home lista 10 módulos fixos | Abrir `frontend/src/app/page.tsx` | 8 módulos, títulos iguais aos do banco, links para a trilha | Lista fixa com 10 itens, título "(10 Módulos)", cartões sem link | Média | Marcelo |
 | 5 | Títulos divergentes home × banco | Comparar títulos | Mesmos títulos | Ex.: módulo 3 "Preparação e Limpeza de Dados" (home) × "...Dados Textuais" (banco); separador "—" nos módulos 1–5 e "-" nos 6–10 | Baixa | Marcelo (home) / donos dos módulos (banco) |
-| 6 | Página de dados demográficos | Procurar rota/página | Página com fontes, período e unidade | **Não existe** na `main` nem na `modulos` | Alta | Vinícius Esteves |
+| 6 | Página de dados demográficos | Procurar rota/página | Página com fontes, período e unidade | Entregue na `main` (`6c3630c`, Censo 2022/IBGE), rota `/dados-demograficos` no menu, build passa. Conteúdo, fontes e responsividade ainda não revisados | Média (revisão pendente) | Vitor (revisão) / Vinícius Esteves |
 | 7 | Laboratório de PLN público | Ver `SecurityConfig` (vindo da `main`) | Definido pelo grupo | `/api/nlp/**` passou a aceitar chamadas sem login, sem limite de requisições (a doc de arquitetura cita "Validação + Rate Limit") | Média | Gabriel |
 | 8 | Sem sessão | `GET /student/modules` e envio de avaliação sem cookie | 401 | 401 nos dois | — Passou | Lucas |
 | 9 | Gabarito protegido | Inspecionar resposta de `GET /student/modules` | Sem `correct_option`/explicação antes do envio | Nenhuma questão com gabarito exposto | — Passou | Lucas |
@@ -53,11 +53,12 @@ Severidade: **Alta** bloqueia a entrega; **Média** gera divergência visível o
 | 19 | Exemplos Python | Executar os 33 trechos do banco | Executam com as dependências do projeto | 33/33 OK | — Passou | Donos dos módulos |
 | 20 | Migrações | Banco vazio → V12 | Sem erro e sem editar migração já aplicada | OK; nenhuma migração existente foi alterada no histórico | — Passou | Todos |
 | 21 | Links internos | Conferir `href` de páginas e menu | Toda rota existe | Todas existem; `/equipe` redireciona para `/desenvolvedores` | — Passou | Valter |
+| 23 | Link "Módulos" do menu | Comparar `Navbar.tsx` após o merge `edbd78a` | Logado vai para `/modulos` (mudança da `main`) | O merge `edbd78a` voltou o link para `/#modulos` sempre; restaurado no merge seguinte da `modulos` | — Corrigido | Vitor |
 | 22 | Página dos desenvolvedores | Conferir `data/desenvolvedores.ts` e fotos | Cada pessoa uma vez, foto existente | 10 pessoas, todas as fotos existem com o nome exato do arquivo | — Passou | Valter |
 
 ## Pendências bloqueantes
 
-1. Página de dados demográficos (Vinícius).
+1. Revisar o conteúdo da página de dados demográficos (Vitor, com o Vinícius).
 2. Decidir com o grupo o destino dos módulos 9 e 10 (despublicar por migração nova ou manter).
 3. Home com os 8 módulos reais e links (Marcelo).
 
