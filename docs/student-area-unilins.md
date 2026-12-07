@@ -22,6 +22,15 @@ O cabeçalho usa os arquivos institucionais indicados no kit: [logo colorido](ht
 - `GET /api/student/ranking` lista até 20 alunos que optaram por aparecer, ordenados por XP e com desempate estável pelo identificador.
 - `PATCH /api/student/ranking-opt-out` recebe `{ "rankingOptOut": true|false }`. A preferência é persistida no perfil e validada no backend.
 
+### Sorteio de questões da avaliação final
+
+Cada quiz tem um banco de questões (40 por módulo) e mostra apenas `quizzes.questions_per_attempt` delas por tentativa (padrão 20). Quizzes com menos questões do que esse valor mostram todas.
+
+- O sorteio é feito no servidor em `GET /api/student/modules` e guardado em `quiz_question_draws` (um por aluno e quiz). Recarregar a página mantém as mesmas questões.
+- `POST /api/student/lessons/{lessonId}/assessment/submit` só aceita respostas exatamente para as questões sorteadas e calcula a nota sobre elas. Se o banco de questões mudou depois do sorteio, a API responde 409 e o aluno deve recarregar a página.
+- Depois de cada envio, aprovado ou não, o servidor sorteia novas questões para a próxima tentativa e as devolve em `nextQuestions`, sem gabarito. A regra de XP não muda: só é creditado na primeira aprovação.
+- Para mudar a quantidade de um quiz: `UPDATE quizzes SET questions_per_attempt = 20 WHERE slug = '<slug>';`
+
 O banco já guarda texto, objetivos, algoritmo, exemplo, interpretação e referências das aulas. `video_url` e `materials_url` são campos opcionais; os botões aparecem na Área do Aluno quando URLs HTTP ou HTTPS forem cadastradas nesses campos. O pacote recebido não continha links de vídeo ou materiais externos, então nenhum foi inventado. Os módulos sem aulas cadastradas aparecem na trilha com esse estado indicado, sem conteúdo fictício.
 
 ## Sessão
