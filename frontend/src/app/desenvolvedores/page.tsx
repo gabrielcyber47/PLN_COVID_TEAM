@@ -35,7 +35,7 @@ export default function DesenvolvedoresPage() {
               <img
                 src={dev.fotoUrl}
                 alt={`Foto de ${dev.nome}`}
-                className="h-16 w-16 shrink-0 rounded-full object-cover"
+                className="h-16 w-16 shrink-0 rounded-full object-cover object-[50%_25%]"
               />
             ) : (
               <span

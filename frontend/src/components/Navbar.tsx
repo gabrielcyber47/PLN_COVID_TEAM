@@ -37,7 +37,6 @@ export function Navbar() {
   }, []);
 
   const links = [
-    { href: "/equipe", label: "Equipe" },
     { href: "/desenvolvedores", label: "Desenvolvedores" },
     { href: "/#modulos", label: "Módulos" },
     { href: "/#demo", label: "Demonstração" },
