@@ -1,0 +1,21 @@
+{
+  "module_slug": "introducao-mineracao-texto",
+  "lesson_slug": "conceitos-iniciais",
+  "quiz_slug": "intro-mining-check",
+  "questions": [
+    {
+      "question_slug": "exemplo-corpus",
+      "statement": "O que é um corpus em uma análise textual?",
+      "options": [
+        "Um algoritmo de classificação",
+        "Uma coleção delimitada de documentos",
+        "Uma métrica de avaliação",
+        "Um tipo de banco relacional"
+      ],
+      "correct_option": 1,
+      "explanation": "Um corpus é uma coleção de documentos selecionados para uma finalidade de análise.",
+      "feedback_correct": "Correto! Um corpus reúne documentos para análise.",
+      "feedback_incorrect": "Revise o conceito de corpus: trata-se de uma coleção de documentos."
+    }
+  ]
+}

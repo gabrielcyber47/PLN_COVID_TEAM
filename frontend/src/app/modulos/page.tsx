@@ -13,15 +13,15 @@ type LessonItem = {
   video_url?: string | null; materials_url?: string | null;
 };
 type SectionItem = { id: number; lesson_id: number; order_index: number; title: string; content_md: string; python_code: string; exercise_md: string };
-type QuestionItem = { id: number; order_index: number; statement: string; options: string[] };
-type QuizItem = { id: number; lesson_id: number; slug: string; title: string; min_score: number; xp_reward: number; question_pool_size?: number; questions: QuestionItem[] };
+type QuestionItem = { id: number; statement: string; options: string[] };
+type QuizItem = { id: number; lesson_id: number; slug: string; title: string; min_score: number; xp_reward: number; question_pool_size?: number; drawToken: string; questions: QuestionItem[] };
 type AssessmentAttempt = { quiz_id: number; score: number; passed: boolean; completed_at: string };
 type CurriculumResponse = { modules: ModuleItem[]; lessons: LessonItem[]; sections: SectionItem[]; quizzes: QuizItem[]; completedLessonIds: number[]; assessmentAttempts: AssessmentAttempt[] };
 type AssessmentResult = {
   passed: boolean; completed: boolean; alreadyCompleted: boolean; score: number; minScore: number;
-  correctCount: number; questionCount: number; xpAwarded: number; xp: number; level: number;
-  message: string; feedback: { questionId: number; correct: boolean; message: string }[];
-  nextQuestions?: QuestionItem[];
+  correctCount: number; questionCount: number; missingCorrect: number; xpAwarded: number; xp: number; level: number;
+  message: string; feedback: { questionId: number; correct: boolean; correctOption: number; message: string }[];
+  nextQuestions?: QuestionItem[]; nextDrawToken: string;
 };
 type GradedAssessment = AssessmentResult & { gradedQuestions: QuestionItem[] };
 
@@ -99,6 +99,7 @@ export default function ModulosPage() {
   const questionPoolSize = selectedQuiz?.question_pool_size ?? 0;
 
   function selectLesson(lessonId: number) {
+    if (submitting) return;
     setSelectedLessonId(lessonId);
     setAnswers({});
     setAssessment(null);
@@ -124,12 +125,12 @@ export default function ModulosPage() {
     try {
       const result = await apiFetch<AssessmentResult>(`/student/lessons/${selectedLesson.id}/assessment/submit`, {
         method: "POST",
-        body: JSON.stringify({ answers: Object.fromEntries(Object.entries(answers).map(([id, value]) => [String(id), value])) }),
+        body: JSON.stringify({ drawToken: selectedQuiz.drawToken, answers: Object.fromEntries(Object.entries(answers).map(([id, value]) => [String(id), value])) }),
       });
       setAssessment({ ...result, gradedQuestions: selectedQuiz.questions });
       const nextQuestions = result.nextQuestions;
       if (nextQuestions && nextQuestions.length > 0) {
-        setQuizzes((previous) => previous.map((quiz) => quiz.id === selectedQuiz.id ? { ...quiz, questions: nextQuestions } : quiz));
+        setQuizzes((previous) => previous.map((quiz) => quiz.id === selectedQuiz.id ? { ...quiz, questions: nextQuestions, drawToken: result.nextDrawToken } : quiz));
       }
       setAssessmentAttempts((previous) => [{ quiz_id: selectedQuiz.id, score: result.score, passed: result.passed, completed_at: new Date().toISOString() }, ...previous.filter((attempt) => attempt.quiz_id !== selectedQuiz.id)]);
       if (result.completed) setCompletedIds((previous) => previous.includes(selectedLesson.id) ? previous : [...previous, selectedLesson.id]);
@@ -165,7 +166,7 @@ export default function ModulosPage() {
         </div>
       </header>
 
-      {error && <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200" role="alert">{error}</div>}
+      {error && <div className="mt-5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200" role="alert">{error} <button type="button" onClick={() => window.location.reload()} className="ml-2 underline">Recarregar página</button></div>}
 
       <div className="mt-7 grid items-start gap-6 lg:grid-cols-[320px_minmax(0,1fr)]">
         <aside className="space-y-4" aria-label="Módulos e aulas">
@@ -188,7 +189,7 @@ export default function ModulosPage() {
                     const isDone = completedIds.includes(lesson.id);
                     return (
                       <li key={lesson.id}>
-                        <button type="button" onClick={() => selectLesson(lesson.id)} className={`flex w-full items-start gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition ${isSelected ? "bg-orange-50 text-navy-900 dark:bg-tech-500/15 dark:text-white" : "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-navy-900"}`}>
+                        <button type="button" onClick={() => selectLesson(lesson.id)} disabled={submitting} className={`flex w-full items-start gap-2 rounded-xl px-3 py-2.5 text-left text-sm transition ${isSelected ? "bg-orange-50 text-navy-900 dark:bg-tech-500/15 dark:text-white" : "text-slate-700 hover:bg-slate-50 dark:text-slate-200 dark:hover:bg-navy-900"}`}>
                           {isDone ? <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" /> : <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-tech-600" />}
                           <span className="min-w-0"><span className="block font-medium">{lesson.title}</span><span className="text-xs text-slate-500 dark:text-slate-400">Aula {lesson.order_index}{isDone ? " · Concluída" : ""}</span></span>
                         </button>
@@ -241,7 +242,7 @@ export default function ModulosPage() {
 
               <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-navy-800 sm:p-7" aria-labelledby="assessment-heading">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-tech-600 dark:bg-tech-600/15"><Trophy className="h-5 w-5" /></span><div><h2 id="assessment-heading" className="text-lg font-bold text-navy-900 dark:text-white">Avaliação final</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{selectedQuiz ? `${selectedQuiz.questions.length} questões${questionPoolSize > selectedQuiz.questions.length ? ` sorteadas de ${questionPoolSize}` : ""} · aprovação com ${selectedQuiz.min_score}% · vale ${selectedQuiz.xp_reward} XP` : "Esta aula ainda não possui avaliação publicada."}</p></div></div>
+                  <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-tech-600 dark:bg-tech-600/15"><Trophy className="h-5 w-5" /></span><div><h2 id="assessment-heading" className="text-lg font-bold text-navy-900 dark:text-white">Kahoot — Avaliação final</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{selectedQuiz ? `${selectedQuiz.questions.length} questões${questionPoolSize > selectedQuiz.questions.length ? ` sorteadas de ${questionPoolSize}` : ""} · aprovação com ${selectedQuiz.min_score}% · vale ${selectedQuiz.xp_reward} XP` : "Esta aula ainda não possui avaliação publicada."}</p></div></div>
                   {completedIds.includes(selectedLesson.id) && <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700 dark:bg-green-900/25 dark:text-green-300"><CheckCircle2 className="h-4 w-4" /> Aula concluída</span>}
                 </div>
 
@@ -256,12 +257,12 @@ export default function ModulosPage() {
                           <div className="mt-2 space-y-2">
                             {question.options.map((option, optionIndex) => {
                               const selected = answers[question.id] === optionIndex;
-                              const isCorrect = feedback?.correct && selected;
+                              const isCorrect = feedback?.correctOption === optionIndex;
                               const isWrong = feedback && selected && !feedback.correct;
                               return (
                                 <label key={`${question.id}-${optionIndex}`} className={`flex cursor-pointer items-start gap-3 rounded-lg border p-3 text-sm transition ${isCorrect ? "border-green-500 bg-green-50 dark:bg-green-900/20" : isWrong ? "border-red-400 bg-red-50 dark:bg-red-900/20" : selected ? "border-tech-600 bg-orange-50 dark:bg-tech-500/10" : "border-slate-200 hover:border-tech-400 dark:border-slate-700"}`}>
                                   <input type="radio" name={`question-${question.id}`} value={optionIndex} checked={selected} disabled={!!assessment || submitting} onChange={() => setAnswers((previous) => ({ ...previous, [question.id]: optionIndex }))} className="mt-0.5 accent-tech-600" />
-                                  <span>{option}</span>
+                                  <span className="flex-1">{String.fromCharCode(65 + optionIndex)}. {option}</span>{isCorrect && <span className="text-xs font-semibold text-green-700 dark:text-green-300">Correta</span>}{isWrong && <span className="text-xs font-semibold text-red-700 dark:text-red-300">Sua resposta</span>}
                                 </label>
                               );
                             })}
@@ -271,7 +272,7 @@ export default function ModulosPage() {
                       );
                     })}
 
-                    {assessment && <div className={`rounded-xl p-4 text-sm ${assessment.passed ? "bg-green-50 text-green-800 dark:bg-green-900/25 dark:text-green-200" : "bg-amber-50 text-amber-900 dark:bg-amber-900/25 dark:text-amber-200"}`} role="status"><p className="font-bold">{assessment.passed ? "Avaliação aprovada" : "Ainda falta pontuação para concluir"} · {assessment.score}%</p><p className="mt-1">{assessment.message} Você acertou {assessment.correctCount} de {assessment.questionCount}; precisa de {assessment.minScore}%. {assessment.xpAwarded > 0 ? `Você recebeu ${assessment.xpAwarded} XP.` : assessment.alreadyCompleted ? "Esta aula já estava concluída; nenhum XP foi duplicado." : "Revise o conteúdo e tente novamente."}</p></div>}
+                    {assessment && <div className={`rounded-xl p-4 text-sm ${assessment.passed ? "bg-green-50 text-green-800 dark:bg-green-900/25 dark:text-green-200" : "bg-amber-50 text-amber-900 dark:bg-amber-900/25 dark:text-amber-200"}`} role="status"><p className="font-bold">{assessment.passed ? "Avaliação aprovada" : "Ainda falta pontuação para concluir"} · {assessment.score}%</p><p className="mt-1">{assessment.message} Você acertou {assessment.correctCount} de {assessment.questionCount}; precisa de {assessment.minScore}%. {!assessment.passed && `Faltaram ${assessment.missingCorrect} acerto(s) para atingir a nota mínima. `}{assessment.xpAwarded > 0 ? `Você recebeu ${assessment.xpAwarded} XP.` : assessment.alreadyCompleted ? "Esta aula já estava concluída; nenhum XP foi duplicado." : "Revise o conteúdo e tente novamente."}</p></div>}
 
                     <div className="flex flex-wrap items-center gap-3">
                       {!assessment ? (
