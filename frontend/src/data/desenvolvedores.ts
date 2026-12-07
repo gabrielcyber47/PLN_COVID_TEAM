@@ -21,7 +21,7 @@ export type Desenvolvedor = {
 export const desenvolvedores: Desenvolvedor[] = [
   {
     nome: "Gabriel Rocha Martins",
-    responsabilidade: "Desenvolvimento da plataforma e liderança da equipe",
+    responsabilidade: "Desenvolvimento da plataforma e do MVP",
     fotoUrl: "/desenvolvedores/gabriel.jpeg",
   },
   { nome: "Beatriz Helena", responsabilidade: "Módulos 1 e 2", fotoUrl: "/desenvolvedores/beatriz-helena.png" },
