@@ -38,6 +38,7 @@ export function Navbar() {
 
   const links = [
     { href: "/equipe", label: "Equipe" },
+    { href: "/desenvolvedores", label: "Desenvolvedores" },
     { href: "/#modulos", label: "Módulos" },
     { href: "/#demo", label: "Demonstração" },
     { href: "/covid-19", label: "Painel COVID-19" },
@@ -93,7 +94,7 @@ export function Navbar() {
             <img src={LOGO_COLOR} alt="Unilins" className="h-9 w-full object-contain object-left dark:hidden" />
             <img src={LOGO_DARK} alt="Unilins" className="hidden h-9 w-full object-contain object-left dark:block" />
           </span>
-          <span className="hidden min-w-0 leading-tight sm:block">
+          <span className="hidden min-w-0 leading-tight sm:block lg:hidden xl:block">
             <span className="block truncate text-sm font-bold tracking-tight text-navy-900 dark:text-white">
               PLN &amp; Mineração de Texto
             </span>
@@ -103,7 +104,7 @@ export function Navbar() {
 
         <nav aria-label="Navegação principal" className="hidden items-center gap-3 text-sm font-medium text-slate-700 dark:text-slate-200 lg:flex">
           {links.map((link) => (
-            <Link key={link.href} href={link.href} className="transition hover:text-tech-600 dark:hover:text-tech-400">
+            <Link key={link.href} href={link.href} className="whitespace-nowrap transition hover:text-tech-600 dark:hover:text-tech-400">
               {link.label}
             </Link>
           ))}
