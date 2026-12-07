@@ -37,3 +37,31 @@ body {
 :focus-visible {
   outline-color: var(--unilins-orange);
 }
+
+/* Gráficos (página de dados demográficos). Homens/mulheres: paleta validada para
+   daltonismo nos dois temas; a tabela de dados acompanha cada gráfico. */
+.viz-root {
+  --viz-men: #257de0;
+  --viz-women: #f47230;
+  --viz-series: #6a4ce2;
+  --viz-muted: #cbd5e1;
+  --viz-grid: #e7e7e7;
+  --viz-axis: #c2c2c2;
+  --viz-ref: #0e0e36;
+  --viz-text: #475569;
+  --viz-text-strong: #111147;
+  --viz-cursor: rgb(17 17 71 / 6%);
+}
+
+.dark .viz-root {
+  --viz-men: #338ced;
+  --viz-women: #e76624;
+  --viz-series: #9887ef;
+  --viz-muted: #3a3a74;
+  --viz-grid: #23235a;
+  --viz-axis: #3f3f7a;
+  --viz-ref: #fefefe;
+  --viz-text: #cbd5e1;
+  --viz-text-strong: #fefefe;
+  --viz-cursor: rgb(254 254 254 / 8%);
+}

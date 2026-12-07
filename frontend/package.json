@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "next lint"
+    "lint": "next lint",
+    "data:demografia": "node scripts/fetch-ibge-demografia.mjs"
   },
   "dependencies": {
     "lucide-react": "^0.468.0",

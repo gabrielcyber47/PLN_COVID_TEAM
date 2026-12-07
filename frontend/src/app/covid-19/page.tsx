@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { Calendar, ExternalLink, Info } from "lucide-react";
 
 const TIMELINE = [
@@ -106,6 +107,13 @@ export default function Covid19PanelPage() {
               >
                 Fiocruz <ExternalLink className="h-3 w-3" />
               </a>
+              .
+            </p>
+            <p className="mt-2">
+              A base populacional oficial (Censo 2022, IBGE), com fontes, definições e limitações, está na página{" "}
+              <Link href="/dados-demograficos" className="font-medium text-tech-600 hover:underline">
+                Dados demográficos
+              </Link>
               .
             </p>
           </div>
