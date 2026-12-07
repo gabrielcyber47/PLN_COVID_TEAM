@@ -26,6 +26,15 @@ class TopicRequest(BaseModel):
     top_words: int = Field(default=5, ge=2, le=15)
 
 
+class ClassificationExample(BaseModel):
+    text: str = Field(..., min_length=1, max_length=MAX_TEXT_LENGTH)
+    label: str = Field(..., min_length=1, max_length=80)
+
+
+class ClassificationRequest(BaseModel):
+    examples: List[ClassificationExample] = Field(..., min_length=8, max_length=500)
+
+
 class PreprocessResponse(BaseModel):
     original_text: str
     tokens: List[str]
