@@ -1,8 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowRight, Cpu, Database, FileText, ShieldCheck } from "lucide-react";
+import { getCurrentUser, UserProfile } from "@/lib/api";
 
 const MODULES = [
   "1. Introdução à Mineração de Texto",
@@ -18,9 +19,18 @@ const MODULES = [
 ];
 
 export default function HomePage() {
+  const [user, setUser] = useState<UserProfile | null>(null);
   const [sampleText, setSampleText] = useState(
     "A vacinação contra a COVID-19 reduziu internações graves no Brasil entre 2021 e 2023."
   );
+
+  useEffect(() => {
+    let active = true;
+    void getCurrentUser().then((currentUser) => {
+      if (active) setUser(currentUser);
+    });
+    return () => { active = false; };
+  }, []);
 
   const tokens = sampleText
     .toLowerCase()
@@ -45,16 +55,16 @@ export default function HomePage() {
           </p>
           <div className="mt-8 flex flex-wrap gap-4">
             <Link
-              href="/cadastro"
+              href={user ? "/modulos" : "/cadastro"}
               className="inline-flex items-center gap-2 rounded-lg bg-tech-600 px-5 py-3 text-sm font-semibold text-white hover:bg-tech-500"
             >
-              Começar a aprender <ArrowRight className="h-4 w-4" />
+              {user ? "Continuar aprendendo" : "Começar a aprender"} <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
-              href="/#demo"
+              href={user ? "/dashboard" : "/#demo"}
               className="inline-flex items-center gap-2 rounded-lg border border-slate-600 px-5 py-3 text-sm font-semibold text-slate-200 hover:bg-navy-700"
             >
-              Testar demonstração
+              {user ? "Minha área do aluno" : "Testar demonstração"}
             </Link>
           </div>
         </div>

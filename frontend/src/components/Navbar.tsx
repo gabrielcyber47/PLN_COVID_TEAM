@@ -38,7 +38,7 @@ export function Navbar() {
 
   const links = [
     { href: "/desenvolvedores", label: "Desenvolvedores" },
-    { href: "/#modulos", label: "Módulos" },
+    { href: user ? "/modulos" : "/#modulos", label: "Módulos" },
     { href: "/#demo", label: "Demonstração" },
     { href: "/covid-19", label: "Painel COVID-19" },
     { href: "/laboratorio", label: "Laboratório" },
