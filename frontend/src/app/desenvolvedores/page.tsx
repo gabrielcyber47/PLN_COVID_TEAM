@@ -32,11 +32,18 @@ export default function DesenvolvedoresPage() {
             className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-tech-600 dark:border-slate-800 dark:bg-navy-800 dark:hover:border-tech-500"
           >
             {dev.fotoUrl ? (
-              <img
-                src={dev.fotoUrl}
-                alt={`Foto de ${dev.nome}`}
-                className="h-16 w-16 shrink-0 rounded-full object-cover object-[50%_25%]"
-              />
+              <span className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
+                <img
+                  src={dev.fotoUrl}
+                  alt={`Foto de ${dev.nome}`}
+                  className="h-full w-full object-cover"
+                  style={{
+                    objectPosition: dev.fotoAjuste?.posicao ?? "50% 25%",
+                    transform: dev.fotoAjuste?.zoom ? `scale(${dev.fotoAjuste.zoom})` : undefined,
+                    transformOrigin: dev.fotoAjuste?.posicao,
+                  }}
+                />
+              </span>
             ) : (
               <span
                 role="img"
