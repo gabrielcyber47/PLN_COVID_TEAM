@@ -41,6 +41,7 @@ export function Navbar() {
     { href: user ? "/modulos" : "/#modulos", label: "Módulos" },
     { href: "/#demo", label: "Demonstração" },
     { href: "/covid-19", label: "Painel COVID-19" },
+    { href: "/dados-demograficos", label: "Dados demográficos" },
     { href: "/laboratorio", label: "Laboratório" },
   ];
 
@@ -93,7 +94,7 @@ export function Navbar() {
             <img src={LOGO_COLOR} alt="Unilins" className="h-9 w-full object-contain object-left dark:hidden" />
             <img src={LOGO_DARK} alt="Unilins" className="hidden h-9 w-full object-contain object-left dark:block" />
           </span>
-          <span className="hidden min-w-0 leading-tight sm:block lg:hidden xl:block">
+          <span className="hidden min-w-0 leading-tight sm:block">
             <span className="block truncate text-sm font-bold tracking-tight text-navy-900 dark:text-white">
               PLN &amp; Mineração de Texto
             </span>
@@ -101,7 +102,7 @@ export function Navbar() {
           </span>
         </Link>
 
-        <nav aria-label="Navegação principal" className="hidden items-center gap-3 text-sm font-medium text-slate-700 dark:text-slate-200 lg:flex">
+        <nav aria-label="Navegação principal" className="hidden items-center gap-3 text-sm font-medium text-slate-700 dark:text-slate-200 xl:flex">
           {links.map((link) => (
             <Link key={link.href} href={link.href} className="whitespace-nowrap transition hover:text-tech-600 dark:hover:text-tech-400">
               {link.label}
@@ -109,7 +110,7 @@ export function Navbar() {
           ))}
         </nav>
 
-        <div className="hidden items-center gap-3 lg:flex">
+        <div className="hidden items-center gap-3 xl:flex">
           <button
             type="button"
             aria-label="Alternar tema claro ou escuro"
@@ -126,14 +127,14 @@ export function Navbar() {
           aria-label={menuOpen ? "Fechar menu" : "Abrir menu"}
           aria-expanded={menuOpen}
           onClick={() => setMenuOpen((open) => !open)}
-          className="rounded-lg p-2 text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-tech-600 dark:text-slate-200 lg:hidden"
+          className="rounded-lg p-2 text-slate-700 focus-visible:outline focus-visible:outline-2 focus-visible:outline-tech-600 dark:text-slate-200 xl:hidden"
         >
           {menuOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
         </button>
       </div>
 
       {menuOpen && (
-        <div className="border-t border-slate-200 bg-white px-4 py-4 dark:border-slate-800 dark:bg-navy-900 lg:hidden">
+        <div className="border-t border-slate-200 bg-white px-4 py-4 dark:border-slate-800 dark:bg-navy-900 xl:hidden">
           <nav aria-label="Navegação móvel" className="mx-auto flex max-w-7xl flex-col gap-1 text-sm">
             {links.map((link) => (
               <Link key={link.href} href={link.href} onClick={() => setMenuOpen(false)} className="rounded-lg px-3 py-2 hover:bg-slate-100 dark:hover:bg-navy-800">
