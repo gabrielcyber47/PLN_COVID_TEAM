@@ -90,21 +90,25 @@ export function DesenvolvedoresLista({ desenvolvedores }: { desenvolvedores: Des
                 <span className="block text-sm text-slate-700 dark:text-slate-300">{dev.responsabilidade}</span>
               </span>
             </div>
-            <div className="mt-auto flex items-center gap-2 border-t border-slate-100 pt-4 dark:border-slate-700/60">
-              <button
-                type="button"
-                onClick={() => setSelecionado(dev)}
-                aria-haspopup="dialog"
-                aria-label={`Sobre ${dev.nome}`}
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-orange-50 px-3 text-sm font-semibold text-navy-900 transition hover:bg-orange-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tech-600 dark:bg-tech-500/10 dark:text-tech-400 dark:hover:bg-tech-500/20"
-              >
-                <Info className="h-4 w-4" aria-hidden="true" />
-                Sobre
-              </button>
-              <span className="ml-auto flex items-center gap-2">
-                <LinksPerfil dev={dev} />
-              </span>
-            </div>
+            {(dev.sobre || dev.linkedinUrl || dev.githubUrl) && (
+              <div className="mt-auto flex items-center gap-2 border-t border-slate-100 pt-4 dark:border-slate-700/60">
+                {dev.sobre && (
+                  <button
+                    type="button"
+                    onClick={() => setSelecionado(dev)}
+                    aria-haspopup="dialog"
+                    aria-label={`Sobre ${dev.nome}`}
+                    className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-orange-50 px-3 text-sm font-semibold text-navy-900 transition hover:bg-orange-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tech-600 dark:bg-tech-500/10 dark:text-tech-400 dark:hover:bg-tech-500/20"
+                  >
+                    <Info className="h-4 w-4" aria-hidden="true" />
+                    Sobre
+                  </button>
+                )}
+                <span className="ml-auto flex items-center gap-2">
+                  <LinksPerfil dev={dev} />
+                </span>
+              </div>
+            )}
           </li>
         ))}
       </ul>
@@ -116,18 +120,21 @@ export function DesenvolvedoresLista({ desenvolvedores }: { desenvolvedores: Des
         onClick={(evento) => {
           if (evento.target === evento.currentTarget) setSelecionado(null);
         }}
-        className="w-[calc(100%-2rem)] max-w-md rounded-2xl border border-slate-200 bg-white p-0 text-left shadow-xl backdrop:bg-navy-900/60 backdrop:backdrop-blur-sm dark:border-slate-700 dark:bg-navy-800"
+        className="max-h-[85vh] w-[calc(100%-2rem)] max-w-lg overflow-y-auto overscroll-contain rounded-2xl border border-slate-200 bg-white p-0 text-left shadow-xl backdrop:bg-navy-900/60 backdrop:backdrop-blur-sm dark:border-slate-700 dark:bg-navy-800"
       >
         {selecionado && (
-          <div className="relative p-6">
-            <button
-              type="button"
-              onClick={() => setSelecionado(null)}
-              aria-label="Fechar"
-              className="absolute right-4 top-4 rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-tech-600 dark:text-slate-300 dark:hover:bg-navy-700"
-            >
-              <X className="h-5 w-5" aria-hidden="true" />
-            </button>
+          <div className="relative px-6 pb-6">
+            {/* Fica fixo no topo enquanto o texto rola, para o "Fechar" estar sempre visível */}
+            <div className="sticky top-0 -mx-6 mb-2 flex justify-end bg-white/90 px-4 pb-1 pt-4 backdrop-blur dark:bg-navy-800/90">
+              <button
+                type="button"
+                onClick={() => setSelecionado(null)}
+                aria-label="Fechar"
+                className="rounded-lg p-1.5 text-slate-500 transition hover:bg-slate-100 focus-visible:outline focus-visible:outline-2 focus-visible:outline-tech-600 dark:text-slate-300 dark:hover:bg-navy-700"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
 
             <div className="flex flex-col items-center text-center">
               <Avatar dev={selecionado} tamanho="lg" />
