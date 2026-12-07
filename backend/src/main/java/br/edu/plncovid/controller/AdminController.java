@@ -55,7 +55,7 @@ public class AdminController {
                         "SELECT id, order_index, title, content_md, python_code, exercise_md " +
                                 "FROM lesson_sections WHERE lesson_id = ? ORDER BY order_index, id", lessonId));
                 List<Map<String, Object>> quizzes = jdbc.queryForList(
-                        "SELECT id, lesson_id, slug, title, min_score, xp_reward FROM quizzes WHERE lesson_id = ?", lessonId);
+                        "SELECT id, lesson_id, slug, title, min_score, xp_reward, questions_per_attempt FROM quizzes WHERE lesson_id = ?", lessonId);
                 if (quizzes.isEmpty()) {
                     lesson.put("quiz", null);
                 } else {
@@ -185,13 +185,15 @@ public class AdminController {
                     if (minScore < 1 || minScore > 100) badRequest("O critério de aprovação deve ficar entre 1 e 100.");
                     if (xpReward < 0 || xpReward > 10000) badRequest("O XP deve ficar entre 0 e 10.000.");
                     long quizId = number(quiz.get("id"));
+                    Integer drawCount = quiz.get("questions_per_attempt") == null ? null : integer(quiz.get("questions_per_attempt"), -1);
+                    if (drawCount != null && (drawCount < 1 || drawCount > 1000)) badRequest("A quantidade sorteada deve ficar entre 1 e 1000.");
                     if (quizId == 0) {
-                        quizId = insert("INSERT INTO quizzes (module_id, lesson_id, slug, title, min_score, xp_reward) " +
-                                        "VALUES (?, ?, ?, ?, ?, ?) RETURNING id",
-                                moduleId, lessonId, quizSlug, quizTitle, minScore, xpReward);
+                        quizId = insert("INSERT INTO quizzes (module_id, lesson_id, slug, title, min_score, xp_reward, questions_per_attempt) " +
+                                        "VALUES (?, ?, ?, ?, ?, ?, ?) RETURNING id",
+                                moduleId, lessonId, quizSlug, quizTitle, minScore, xpReward, drawCount == null ? 10 : drawCount);
                     } else {
-                        int changed = jdbc.update("UPDATE quizzes SET module_id = ?, lesson_id = ?, slug = ?, title = ?, min_score = ?, xp_reward = ? WHERE id = ?",
-                                moduleId, lessonId, quizSlug, quizTitle, minScore, xpReward, quizId);
+                        int changed = jdbc.update("UPDATE quizzes SET module_id = ?, lesson_id = ?, slug = ?, title = ?, min_score = ?, xp_reward = ?, questions_per_attempt = COALESCE(?, questions_per_attempt) WHERE id = ?",
+                                moduleId, lessonId, quizSlug, quizTitle, minScore, xpReward, drawCount, quizId);
                         if (changed == 0) badRequest("Uma avaliação informada não existe mais. Atualize a página e tente novamente.");
                     }
                     quiz.put("id", quizId);
@@ -232,6 +234,8 @@ public class AdminController {
                         question.put("question_slug", questionSlug);
                         keptQuestionIds.add(questionId);
                     }
+                    // A edição do conteúdo pode alterar alternativas e gabaritos de questões já sorteadas.
+                    jdbc.update("DELETE FROM quiz_question_draws WHERE quiz_id = ?", quizId);
                 }
             }
         }
