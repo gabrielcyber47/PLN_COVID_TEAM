@@ -183,7 +183,7 @@ export default function DashboardPage() {
             </div>
             <div className="flex flex-wrap gap-3">
               <Link href="/modulos" className="inline-flex items-center gap-2 rounded-lg border border-white/25 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tech-500">
-                <BookOpen className="h-4 w-4" /> Atividades
+                <BookOpen className="h-4 w-4" /> Estudar módulos
               </Link>
               <Link href="/laboratorio" className="inline-flex items-center gap-2 rounded-lg border border-white/25 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-tech-500">
                 <FlaskConical className="h-4 w-4" /> Laboratório

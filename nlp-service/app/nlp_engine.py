@@ -5,6 +5,10 @@ from typing import List, Dict, Any
 from sklearn.feature_extraction.text import TfidfVectorizer, CountVectorizer
 from sklearn.metrics.pairwise import cosine_similarity
 from sklearn.decomposition import LatentDirichletAllocation
+from sklearn.linear_model import LogisticRegression
+from sklearn.model_selection import train_test_split
+from sklearn.pipeline import Pipeline
+from sklearn.metrics import accuracy_score, classification_report, confusion_matrix, f1_score
 
 # Stopwords básicas em português para fallback imediato sem depender de download externo
 PT_STOPWORDS = {
@@ -242,4 +246,63 @@ def analyze_topics(documents: List[str], num_topics: int = 3, top_words: int = 5
             "A modelagem de tópicos (LDA) depende do tamanho do corpus e da escolha do número "
             "de tópicos. Em conjuntos muito pequenos, os agrupamentos são apenas ilustrativos."
         ),
+    }
+
+
+def analyze_classification(examples: List[Dict[str, str]]) -> Dict[str, Any]:
+    """Train and evaluate an educational text classifier without leaking test data."""
+    texts = [str(example.get("text", "")).strip() for example in examples]
+    labels = [str(example.get("label", "")).strip() for example in examples]
+    if any(not text or not label for text, label in zip(texts, labels)):
+        raise ValueError("Cada exemplo precisa conter texto e categoria.")
+
+    label_counts = Counter(labels)
+    if len(label_counts) < 2:
+        raise ValueError("Informe pelo menos duas categorias diferentes.")
+    if any(count < 4 for count in label_counts.values()):
+        raise ValueError("Use pelo menos quatro exemplos para cada categoria para separar treino e teste.")
+
+    x_train, x_test, y_train, y_test = train_test_split(
+        texts,
+        labels,
+        test_size=0.25,
+        random_state=42,
+        stratify=labels,
+    )
+    model = Pipeline([
+        ("tfidf", TfidfVectorizer(
+            stop_words=list(PT_STOPWORDS),
+            token_pattern=r"(?u)\b[a-zA-ZÀ-ÿ0-9]{2,}\b",
+        )),
+        ("classifier", LogisticRegression(max_iter=1000, class_weight="balanced", random_state=42)),
+    ])
+    model.fit(x_train, y_train)
+    predictions = model.predict(x_test)
+    classes = sorted(set(labels))
+    matrix = confusion_matrix(y_test, predictions, labels=classes)
+    report = classification_report(y_test, predictions, labels=classes, output_dict=True, zero_division=0)
+
+    return {
+        "examples_count": len(texts),
+        "train_count": len(x_train),
+        "test_count": len(x_test),
+        "classes": classes,
+        "accuracy": round(float(accuracy_score(y_test, predictions)), 4),
+        "macro_f1": round(float(f1_score(y_test, predictions, average="macro", zero_division=0)), 4),
+        "confusion_matrix": matrix.tolist(),
+        "classification_report": {
+            label: {
+                "precision": round(float(report[label]["precision"]), 4),
+                "recall": round(float(report[label]["recall"]), 4),
+                "f1_score": round(float(report[label]["f1-score"]), 4),
+                "support": int(report[label]["support"]),
+            }
+            for label in classes
+        },
+        "test_examples": [
+            {"text": text, "expected": expected, "predicted": predicted, "correct": expected == predicted}
+            for text, expected, predicted in zip(x_test, y_test, predictions)
+        ],
+        "method_note": "Pipeline TF-IDF + Regressão Logística; divisão estratificada de 75% treino e 25% teste. O vetorizador é ajustado apenas nos dados de treino.",
+        "limitations": "O resultado depende do tamanho, equilíbrio e qualidade dos exemplos rotulados. Com poucos exemplos, as métricas são apenas didáticas e não estimam o desempenho em dados reais.",
     }

@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, CircleHelp, Code2, LoaderCircle, RotateCcw, Trophy } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, CheckCircle2, CircleHelp, Code2, FlaskConical, LoaderCircle, RotateCcw, Trophy } from "lucide-react";
 import { apiFetch, getCurrentUser, UserProfile } from "@/lib/api";
 
 type ModuleItem = { id: number; order_index: number; slug: string; title: string; description: string };
@@ -24,6 +24,18 @@ type AssessmentResult = {
   nextQuestions?: QuestionItem[];
 };
 type GradedAssessment = AssessmentResult & { gradedQuestions: QuestionItem[] };
+
+function getLabOperation(slug: string): string | null {
+  if (/sentiment|sentimento|polaridade/.test(slug)) return "sentiment";
+  if (/entidade|ner/.test(slug)) return "ner";
+  if (/topico|lda|modelagem/.test(slug)) return "topics";
+  if (/classific/.test(slug)) return "classification";
+  if (/tf.?idf|vetoriz|representacao/.test(slug)) return "tfidf";
+  if (/similar/.test(slug)) return "similarity";
+  if (/frequ|termo/.test(slug)) return "frequency";
+  if (/token|stopword|preprocess/.test(slug)) return "preprocess";
+  return null;
+}
 
 export default function ModulosPage() {
   const router = useRouter();
@@ -224,6 +236,7 @@ export default function ModulosPage() {
                   </div>
                 )}
                 {selectedLesson.references_md && selectedSections.length > 0 && <details className="mt-5 rounded-xl bg-slate-50 p-4 dark:bg-navy-900"><summary className="cursor-pointer text-sm font-semibold">Referências e leitura complementar</summary><p className="mt-3 whitespace-pre-wrap text-sm leading-6 text-slate-600 dark:text-slate-300">{selectedLesson.references_md}</p></details>}
+                <div className="mt-6 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-tech-600/20 bg-orange-50 p-4 dark:bg-tech-600/10"><div><p className="text-sm font-bold text-navy-900 dark:text-white">Pronto para praticar?</p><p className="mt-1 text-xs leading-5 text-slate-600 dark:text-slate-300">Abra o laboratório com esta aula vinculada, execute a técnica e analise os resultados.</p></div><Link href={`/laboratorio?lesson=${selectedLesson.id}${getLabOperation(selectedLesson.slug) ? `&operacao=${getLabOperation(selectedLesson.slug)}` : ""}`} className="inline-flex items-center gap-2 rounded-lg bg-tech-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-tech-500"><FlaskConical className="h-4 w-4" /> Abrir prática no laboratório</Link></div>
               </article>
 
               <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-navy-800 sm:p-7" aria-labelledby="assessment-heading">

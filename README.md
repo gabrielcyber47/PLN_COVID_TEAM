@@ -42,3 +42,7 @@ PLN_COVID/
 ## Licença e Créditos
 
 Projeto acadêmico institucional. Consulte `docs/architecture.md` para detalhes técnicos.
+
+## Deploy na Vercel
+
+O frontend Next.js está em `frontend/` e pode ser publicado como um projeto Vercel definindo essa pasta como **Root Directory**. O backend Spring Boot, o serviço de PLN FastAPI e o PostgreSQL precisam de hospedagem externa. Consulte o guia completo em [`docs/deploy-vercel.md`](docs/deploy-vercel.md), incluindo variáveis de ambiente, CORS e autenticação Google.
