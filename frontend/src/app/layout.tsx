@@ -24,9 +24,9 @@ export default function RootLayout({
         <footer className="border-t border-slate-200 bg-white py-7 text-sm text-slate-600 dark:border-slate-800 dark:bg-navy-900 dark:text-slate-300">
           <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-4 sm:flex-row sm:px-6 lg:px-8">
             <p>Unilins · Mineração de Texto e Processamento de Linguagem Natural</p>
-            <nav aria-label="Links institucionais" className="flex gap-5">
+            <nav aria-label="Links institucionais" className="flex flex-wrap justify-center gap-x-5 gap-y-2">
               <a href="/sobre" className="transition hover:text-tech-600">Sobre o projeto</a>
-              <a href="/equipe" className="transition hover:text-tech-600">Equipe</a>
+              <a href="/desenvolvedores" className="transition hover:text-tech-600">Desenvolvedores</a>
               <a href="/privacidade" className="transition hover:text-tech-600">Privacidade</a>
             </nav>
           </div>
