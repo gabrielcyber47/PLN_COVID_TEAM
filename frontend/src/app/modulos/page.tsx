@@ -14,14 +14,16 @@ type LessonItem = {
 };
 type SectionItem = { id: number; lesson_id: number; order_index: number; title: string; content_md: string; python_code: string; exercise_md: string };
 type QuestionItem = { id: number; order_index: number; statement: string; options: string[] };
-type QuizItem = { id: number; lesson_id: number; slug: string; title: string; min_score: number; xp_reward: number; questions: QuestionItem[] };
+type QuizItem = { id: number; lesson_id: number; slug: string; title: string; min_score: number; xp_reward: number; question_pool_size?: number; questions: QuestionItem[] };
 type AssessmentAttempt = { quiz_id: number; score: number; passed: boolean; completed_at: string };
 type CurriculumResponse = { modules: ModuleItem[]; lessons: LessonItem[]; sections: SectionItem[]; quizzes: QuizItem[]; completedLessonIds: number[]; assessmentAttempts: AssessmentAttempt[] };
 type AssessmentResult = {
   passed: boolean; completed: boolean; alreadyCompleted: boolean; score: number; minScore: number;
   correctCount: number; questionCount: number; xpAwarded: number; xp: number; level: number;
   message: string; feedback: { questionId: number; correct: boolean; message: string }[];
+  nextQuestions?: QuestionItem[];
 };
+type GradedAssessment = AssessmentResult & { gradedQuestions: QuestionItem[] };
 
 export default function ModulosPage() {
   const router = useRouter();
@@ -34,7 +36,7 @@ export default function ModulosPage() {
   const [assessmentAttempts, setAssessmentAttempts] = useState<AssessmentAttempt[]>([]);
   const [selectedLessonId, setSelectedLessonId] = useState<number | null>(null);
   const [answers, setAnswers] = useState<Record<number, number>>({});
-  const [assessment, setAssessment] = useState<AssessmentResult | null>(null);
+  const [assessment, setAssessment] = useState<GradedAssessment | null>(null);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -80,6 +82,9 @@ export default function ModulosPage() {
   const previousAttempt = selectedQuiz ? assessmentAttempts.find((attempt) => attempt.quiz_id === selectedQuiz.id) : undefined;
   const courseProgress = lessons.length ? Math.round((completedIds.length / lessons.length) * 100) : 0;
   const feedbackByQuestion = new Map(assessment?.feedback.map((item) => [item.questionId, item]) ?? []);
+  // Depois do envio, a tela continua mostrando as questões corrigidas; o próximo sorteio já fica no quiz.
+  const displayedQuestions = assessment?.gradedQuestions ?? selectedQuiz?.questions ?? [];
+  const questionPoolSize = selectedQuiz?.question_pool_size ?? 0;
 
   function selectLesson(lessonId: number) {
     setSelectedLessonId(lessonId);
@@ -87,6 +92,13 @@ export default function ModulosPage() {
     setAssessment(null);
     setError(null);
     window.history.replaceState(null, "", `/modulos?lesson=${lessonId}`);
+  }
+
+  function startNewAttempt() {
+    setAnswers({});
+    setAssessment(null);
+    setError(null);
+    document.getElementById("assessment-heading")?.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 
   async function submitAssessment() {
@@ -102,7 +114,11 @@ export default function ModulosPage() {
         method: "POST",
         body: JSON.stringify({ answers: Object.fromEntries(Object.entries(answers).map(([id, value]) => [String(id), value])) }),
       });
-      setAssessment(result);
+      setAssessment({ ...result, gradedQuestions: selectedQuiz.questions });
+      const nextQuestions = result.nextQuestions;
+      if (nextQuestions && nextQuestions.length > 0) {
+        setQuizzes((previous) => previous.map((quiz) => quiz.id === selectedQuiz.id ? { ...quiz, questions: nextQuestions } : quiz));
+      }
       setAssessmentAttempts((previous) => [{ quiz_id: selectedQuiz.id, score: result.score, passed: result.passed, completed_at: new Date().toISOString() }, ...previous.filter((attempt) => attempt.quiz_id !== selectedQuiz.id)]);
       if (result.completed) setCompletedIds((previous) => previous.includes(selectedLesson.id) ? previous : [...previous, selectedLesson.id]);
       setUser((previous) => previous ? { ...previous, xp: result.xp, level: result.level } : previous);
@@ -212,14 +228,14 @@ export default function ModulosPage() {
 
               <section className="mt-6 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm dark:border-slate-800 dark:bg-navy-800 sm:p-7" aria-labelledby="assessment-heading">
                 <div className="flex flex-wrap items-start justify-between gap-4">
-                  <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-tech-600 dark:bg-tech-600/15"><Trophy className="h-5 w-5" /></span><div><h2 id="assessment-heading" className="text-lg font-bold text-navy-900 dark:text-white">Avaliação final</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{selectedQuiz ? `${selectedQuiz.questions.length} questões · aprovação com ${selectedQuiz.min_score}% · vale ${selectedQuiz.xp_reward} XP` : "Esta aula ainda não possui avaliação publicada."}</p></div></div>
+                  <div className="flex items-start gap-3"><span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-orange-100 text-tech-600 dark:bg-tech-600/15"><Trophy className="h-5 w-5" /></span><div><h2 id="assessment-heading" className="text-lg font-bold text-navy-900 dark:text-white">Avaliação final</h2><p className="mt-1 text-sm text-slate-600 dark:text-slate-300">{selectedQuiz ? `${selectedQuiz.questions.length} questões${questionPoolSize > selectedQuiz.questions.length ? ` sorteadas de ${questionPoolSize}` : ""} · aprovação com ${selectedQuiz.min_score}% · vale ${selectedQuiz.xp_reward} XP` : "Esta aula ainda não possui avaliação publicada."}</p></div></div>
                   {completedIds.includes(selectedLesson.id) && <span className="inline-flex items-center gap-1.5 rounded-full bg-green-50 px-3 py-1.5 text-xs font-semibold text-green-700 dark:bg-green-900/25 dark:text-green-300"><CheckCircle2 className="h-4 w-4" /> Aula concluída</span>}
                 </div>
 
                 {selectedQuiz && selectedQuiz.questions.length > 0 && (
                   <div className="mt-6 space-y-5">
                     {!assessment && previousAttempt && <p className="rounded-lg bg-slate-50 px-4 py-3 text-sm text-slate-600 dark:bg-navy-900 dark:text-slate-300">Última tentativa salva: <strong>{previousAttempt.score}%</strong> · {previousAttempt.passed ? "aprovada" : "precisa de nova tentativa"}.</p>}
-                    {selectedQuiz.questions.map((question, questionIndex) => {
+                    {displayedQuestions.map((question, questionIndex) => {
                       const feedback = feedbackByQuestion.get(question.id);
                       return (
                         <fieldset key={question.id} className="rounded-xl border border-slate-200 p-4 dark:border-slate-700 sm:p-5">
@@ -248,11 +264,11 @@ export default function ModulosPage() {
                       {!assessment ? (
                         <button type="button" onClick={() => void submitAssessment()} disabled={submitting || Object.keys(answers).length !== selectedQuiz.questions.length} className="inline-flex items-center gap-2 rounded-lg bg-tech-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-tech-500 disabled:cursor-not-allowed disabled:opacity-50">{submitting ? <><LoaderCircle className="h-4 w-4 animate-spin" /> Corrigindo…</> : <>Enviar avaliação <ArrowRight className="h-4 w-4" /></>}</button>
                       ) : !assessment.passed ? (
-                        <button type="button" onClick={() => { setAnswers({}); setAssessment(null); }} className="inline-flex items-center gap-2 rounded-lg border border-tech-600 px-5 py-3 text-sm font-semibold text-tech-700 hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-navy-900"><RotateCcw className="h-4 w-4" /> Tentar novamente</button>
+                        <button type="button" onClick={startNewAttempt} className="inline-flex items-center gap-2 rounded-lg border border-tech-600 px-5 py-3 text-sm font-semibold text-tech-700 hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-navy-900"><RotateCcw className="h-4 w-4" /> Tentar novamente</button>
                       ) : (
-                        <button type="button" onClick={() => { setAnswers({}); setAssessment(null); }} className="inline-flex items-center gap-2 rounded-lg border border-tech-600 px-5 py-3 text-sm font-semibold text-tech-700 hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-navy-900"><RotateCcw className="h-4 w-4" /> Refazer avaliação</button>
+                        <button type="button" onClick={startNewAttempt} className="inline-flex items-center gap-2 rounded-lg border border-tech-600 px-5 py-3 text-sm font-semibold text-tech-700 hover:bg-orange-50 dark:text-orange-300 dark:hover:bg-navy-900"><RotateCcw className="h-4 w-4" /> Refazer avaliação</button>
                       )}
-                      <span className="text-xs text-slate-500 dark:text-slate-400">{Object.keys(answers).length}/{selectedQuiz.questions.length} respondidas</span>
+                      <span className="text-xs text-slate-500 dark:text-slate-400">{assessment ? `Nova tentativa: ${selectedQuiz.questions.length} questões sorteadas novamente.` : `${Object.keys(answers).length}/${selectedQuiz.questions.length} respondidas`}</span>
                     </div>
                   </div>
                 )}
