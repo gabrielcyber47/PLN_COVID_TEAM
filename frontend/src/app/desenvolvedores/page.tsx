@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Code2, UserRound } from "lucide-react";
+import { Code2 } from "lucide-react";
+import { DesenvolvedoresLista } from "@/components/DesenvolvedoresLista";
 import { desenvolvedores } from "@/data/desenvolvedores";
 
 export const metadata: Metadata = {
@@ -25,45 +26,7 @@ export default function DesenvolvedoresPage() {
         </p>
       </header>
 
-      <ul aria-label="Lista de desenvolvedores" className="mt-10 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-        {desenvolvedores.map((dev) => (
-          <li
-            key={dev.nome}
-            className="flex items-center gap-4 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm transition hover:border-tech-600 dark:border-slate-800 dark:bg-navy-800 dark:hover:border-tech-500"
-          >
-            {dev.fotoUrl ? (
-              <span className="h-16 w-16 shrink-0 overflow-hidden rounded-full bg-slate-100 dark:bg-white/10">
-                <img
-                  src={dev.fotoUrl}
-                  alt={`Foto de ${dev.nome}`}
-                  className="h-full w-full object-cover"
-                  style={{
-                    objectPosition: dev.fotoAjuste?.posicao ?? "50% 25%",
-                    transform: dev.fotoAjuste?.zoom ? `scale(${dev.fotoAjuste.zoom})` : undefined,
-                    transformOrigin: dev.fotoAjuste?.posicao,
-                  }}
-                />
-              </span>
-            ) : (
-              <span
-                role="img"
-                aria-label={`Foto de ${dev.nome} não disponível`}
-                title="Foto ainda não informada"
-                className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full bg-slate-100 text-slate-400 dark:bg-white/10 dark:text-slate-400"
-              >
-                <UserRound className="h-8 w-8" aria-hidden="true" />
-              </span>
-            )}
-            <span className="min-w-0">
-              <span className="block break-words font-semibold text-navy-900 dark:text-white">{dev.nome}</span>
-              <span className="mt-1 block text-xs font-medium uppercase tracking-wide text-slate-500 dark:text-slate-400">
-                Responsabilidade
-              </span>
-              <span className="block text-sm text-slate-700 dark:text-slate-300">{dev.responsabilidade}</span>
-            </span>
-          </li>
-        ))}
-      </ul>
+      <DesenvolvedoresLista desenvolvedores={desenvolvedores} />
 
       <p className="mt-8 text-sm text-slate-600 dark:text-slate-300">
         Saiba mais sobre a proposta na página{" "}
