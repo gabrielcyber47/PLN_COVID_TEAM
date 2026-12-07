@@ -10,15 +10,15 @@ import io.jsonwebtoken.Claims;
 import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.CacheControl;
 import org.springframework.http.ResponseEntity;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.bind.annotation.*;
 
-import java.security.SecureRandom;
+import br.edu.plncovid.service.QuizRules;
+import java.util.UUID;
 import java.util.ArrayList;
-import java.util.Collections;
-import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -32,7 +32,7 @@ import java.util.stream.Collectors;
 public class StudentController {
 
     private static final int XP_PER_ACTIVITY = 25;
-    private static final SecureRandom RANDOM = new SecureRandom();
+    private record Draw(String token, List<Long> ids) {}
 
     private final UserRepository userRepository;
     private final JwtService jwtService;
@@ -96,16 +96,17 @@ public class StudentController {
             int questionsPerAttempt = ((Number) quiz.get("questions_per_attempt")).intValue();
             List<Long> pool = jdbcTemplate.queryForList(
                     "SELECT id FROM questions WHERE quiz_id = ? ORDER BY order_index, id", Long.class, quizId);
-            List<Long> drawn = currentDraw(user.getId(), quizId, pool, questionsPerAttempt);
+            Draw draw = currentDraw(user.getId(), quizId, pool, questionsPerAttempt);
+            quiz.put("drawToken", draw.token());
             quiz.put("question_pool_size", pool.size());
-            quiz.put("questions", publicQuestions(quizId, drawn));
+            quiz.put("questions", publicQuestions(quizId, draw.ids()));
         }
         List<Map<String, Object>> assessmentAttempts = jdbcTemplate.queryForList(
                 "SELECT quiz_id, score, passed, completed_at FROM quiz_attempts WHERE user_id = ? ORDER BY completed_at DESC",
                 user.getId()
         );
 
-        return ResponseEntity.ok(Map.of(
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(Map.of(
                 "modules", modules,
                 "lessons", lessons,
                 "sections", sections,
@@ -158,13 +159,18 @@ public class StudentController {
         if (userOpt.isEmpty()) return unauthorized();
         Long userId = userOpt.get().getId();
         Object rawAnswers = body == null ? null : body.get("answers");
+        Object token = body == null ? null : body.get("drawToken");
+        if (!(token instanceof String drawToken) || drawToken.isBlank()) {
+            return ResponseEntity.badRequest().body(Map.of("error", "Identificador da tentativa ausente. Recarregue a página."));
+        }
         if (!(rawAnswers instanceof Map<?, ?> answerMap)) {
             return ResponseEntity.badRequest().body(Map.of("error", "Envie uma resposta para cada questão."));
         }
 
         List<Map<String, Object>> quizzes = jdbcTemplate.queryForList(
                 "SELECT id, slug, min_score, xp_reward, questions_per_attempt FROM quizzes WHERE lesson_id = ? " +
-                        "AND EXISTS (SELECT 1 FROM lessons WHERE id = ? AND published = TRUE)", lessonId, lessonId);
+                        "AND EXISTS (SELECT 1 FROM lessons l JOIN modules m ON m.id = l.module_id " +
+                        "WHERE l.id = ? AND l.published = TRUE AND m.published = TRUE) FOR SHARE", lessonId, lessonId);
         if (quizzes.isEmpty()) {
             return ResponseEntity.status(HttpStatus.NOT_FOUND).body(Map.of("error", "A avaliação desta aula não está disponível."));
         }
@@ -182,13 +188,14 @@ public class StudentController {
         // A correção usa somente as questões sorteadas para este aluno (bloqueando o sorteio contra envios simultâneos).
         List<Long> pool = allQuestions.stream().map(question -> ((Number) question.get("id")).longValue()).toList();
         int drawSize = Math.min(questionsPerAttempt, pool.size());
-        List<String> storedDraw = jdbcTemplate.queryForList(
-                "SELECT question_ids_json FROM quiz_question_draws WHERE user_id = ? AND quiz_id = ? FOR UPDATE",
-                String.class, userId, quizId);
-        List<Long> drawn = storedDraw.isEmpty() ? List.of() : parseIds(storedDraw.get(0));
-        if (!isValidDraw(drawn, pool, drawSize)) {
+        List<Map<String, Object>> storedDraw = jdbcTemplate.queryForList(
+                "SELECT question_ids_json, draw_token FROM quiz_question_draws WHERE user_id = ? AND quiz_id = ? FOR UPDATE",
+                userId, quizId);
+        List<Long> drawn = storedDraw.isEmpty() ? List.of() : parseIds(storedDraw.get(0).get("question_ids_json").toString());
+        if (storedDraw.isEmpty() || !drawToken.equals(storedDraw.get(0).get("draw_token"))
+                || !QuizRules.isValidDraw(drawn, pool, drawSize)) {
             return ResponseEntity.status(HttpStatus.CONFLICT).body(Map.of(
-                    "error", "As questões desta avaliação foram atualizadas. Recarregue a página para receber um novo sorteio."));
+                    "error", "Esta tentativa expirou, já foi enviada ou foi atualizada. Recarregue a página para continuar."));
         }
         Set<String> expectedKeys = drawn.stream().map(String::valueOf).collect(Collectors.toSet());
         Set<String> receivedKeys = answerMap.keySet().stream().map(String::valueOf).collect(Collectors.toSet());
@@ -214,25 +221,26 @@ public class StudentController {
             }
             int selectedOption = selected.intValue();
             int optionsCount = ((Number) question.get("options_count")).intValue();
-            if (selectedOption < 0 || selectedOption >= optionsCount) {
+            if (!QuizRules.validOption(selected, optionsCount)) {
                 return ResponseEntity.badRequest().body(Map.of("error", "Uma alternativa selecionada não existe."));
             }
-            boolean correct = selectedOption == ((Number) question.get("correct_option")).intValue();
+            int correctOption = ((Number) question.get("correct_option")).intValue();
+            boolean correct = selectedOption == correctOption;
             if (correct) correctCount++;
             savedAnswers.put(questionId.toString(), selectedOption);
             String explanation = Objects.toString(question.get("explanation"), "");
             String message = correct
                     ? fallback(Objects.toString(question.get("feedback_correct"), ""), explanation)
                     : fallback(Objects.toString(question.get("feedback_incorrect"), ""), explanation);
-            feedback.add(Map.of("questionId", questionId, "correct", correct, "message", message));
+            feedback.add(Map.of("questionId", questionId, "correct", correct, "correctOption", correctOption, "message", message));
         }
 
-        int score = Math.round(correctCount * 100.0f / questions.size());
+        int score = QuizRules.score(correctCount, questions.size());
         int minScore = ((Number) quiz.get("min_score")).intValue();
         int xpReward = ((Number) quiz.get("xp_reward")).intValue();
         boolean passed = score >= minScore;
-        jdbcTemplate.update("INSERT INTO quiz_attempts (user_id, quiz_id, score, answers_json, passed) VALUES (?, ?, ?, ?, ?)",
-                userId, quizId, score, writeJson(savedAnswers), passed);
+        jdbcTemplate.update("INSERT INTO quiz_attempts (user_id, quiz_id, score, answers_json, passed, draw_token) VALUES (?, ?, ?, ?, ?, ?)",
+                userId, quizId, score, writeJson(savedAnswers), passed, drawToken);
 
         int xpAwarded = 0;
         boolean alreadyCompleted = Boolean.TRUE.equals(jdbcTemplate.queryForObject(
@@ -253,10 +261,11 @@ public class StudentController {
         }
 
         // Novo sorteio para a próxima tentativa; as questões seguem sem gabarito.
-        List<Long> nextDraw = drawQuestionIds(pool, drawSize);
+        List<Long> nextDraw = QuizRules.draw(pool, drawSize, drawn);
+        String nextToken = UUID.randomUUID().toString();
         jdbcTemplate.update(
-                "UPDATE quiz_question_draws SET question_ids_json = ?, created_at = CURRENT_TIMESTAMP WHERE user_id = ? AND quiz_id = ?",
-                writeJson(nextDraw), userId, quizId);
+                "UPDATE quiz_question_draws SET question_ids_json = ?, draw_token = ?, created_at = CURRENT_TIMESTAMP WHERE user_id = ? AND quiz_id = ?",
+                writeJson(nextDraw), nextToken, userId, quizId);
 
         Map<String, Object> stats = jdbcTemplate.queryForMap("SELECT xp, level FROM users WHERE id = ?", userId);
         Map<String, Object> response = new LinkedHashMap<>();
@@ -267,13 +276,15 @@ public class StudentController {
         response.put("minScore", minScore);
         response.put("correctCount", correctCount);
         response.put("questionCount", questions.size());
+        response.put("missingCorrect", Math.max(0, QuizRules.requiredCorrect(minScore, questions.size()) - correctCount));
+        response.put("nextDrawToken", nextToken);
         response.put("xpAwarded", xpAwarded);
         response.put("xp", ((Number) stats.get("xp")).intValue());
         response.put("level", ((Number) stats.get("level")).intValue());
         response.put("feedback", feedback);
         response.put("message", passed ? "Avaliação aprovada." : "A pontuação mínima ainda não foi atingida. Revise o conteúdo e tente novamente.");
         response.put("nextQuestions", publicQuestions(quizId, nextDraw));
-        return ResponseEntity.ok(response);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(response);
     }
 
     @PostMapping("/activities/{slug}/submit")
@@ -403,48 +414,37 @@ public class StudentController {
      * A inserção usa ON CONFLICT DO NOTHING e a troca é condicional ao valor lido, para que requisições
      * simultâneas terminem com o mesmo sorteio.
      */
-    private List<Long> currentDraw(Long userId, Long quizId, List<Long> pool, int questionsPerAttempt) {
+    private Draw currentDraw(Long userId, Long quizId, List<Long> pool, int questionsPerAttempt) {
         int drawSize = Math.min(questionsPerAttempt, pool.size());
-        if (drawSize == 0) return List.of();
+        if (drawSize == 0) return new Draw("", List.of());
         for (int round = 0; round < 5; round++) {
-            List<String> stored = jdbcTemplate.queryForList(
-                    "SELECT question_ids_json FROM quiz_question_draws WHERE user_id = ? AND quiz_id = ?",
-                    String.class, userId, quizId);
+            List<Map<String, Object>> stored = jdbcTemplate.queryForList(
+                    "SELECT question_ids_json, draw_token FROM quiz_question_draws WHERE user_id = ? AND quiz_id = ?",
+                    userId, quizId);
             if (stored.isEmpty()) {
                 jdbcTemplate.update(
-                        "INSERT INTO quiz_question_draws (user_id, quiz_id, question_ids_json) VALUES (?, ?, ?) " +
+                        "INSERT INTO quiz_question_draws (user_id, quiz_id, question_ids_json, draw_token) VALUES (?, ?, ?, ?) " +
                                 "ON CONFLICT (user_id, quiz_id) DO NOTHING",
-                        userId, quizId, writeJson(drawQuestionIds(pool, drawSize)));
+                        userId, quizId, writeJson(QuizRules.draw(pool, drawSize, List.of())), UUID.randomUUID().toString());
                 continue;
             }
-            List<Long> ids = parseIds(stored.get(0));
-            if (isValidDraw(ids, pool, drawSize)) return ids;
+            Map<String, Object> row = stored.get(0);
+            String token = row.get("draw_token").toString();
+            List<Long> ids = parseIds(row.get("question_ids_json").toString());
+            if (QuizRules.isValidDraw(ids, pool, drawSize)) return new Draw(token, ids);
             jdbcTemplate.update(
-                    "UPDATE quiz_question_draws SET question_ids_json = ?, created_at = CURRENT_TIMESTAMP " +
-                            "WHERE user_id = ? AND quiz_id = ? AND question_ids_json = ?",
-                    writeJson(drawQuestionIds(pool, drawSize)), userId, quizId, stored.get(0));
+                    "UPDATE quiz_question_draws SET question_ids_json = ?, draw_token = ?, created_at = CURRENT_TIMESTAMP " +
+                            "WHERE user_id = ? AND quiz_id = ? AND draw_token = ?",
+                    writeJson(QuizRules.draw(pool, drawSize, ids)), UUID.randomUUID().toString(), userId, quizId, token);
         }
         throw new IllegalStateException("Não foi possível sortear as questões da avaliação.");
-    }
-
-    private List<Long> drawQuestionIds(List<Long> pool, int drawSize) {
-        List<Long> shuffled = new ArrayList<>(pool);
-        Collections.shuffle(shuffled, RANDOM);
-        return new ArrayList<>(shuffled.subList(0, drawSize));
-    }
-
-    private boolean isValidDraw(List<Long> drawn, List<Long> pool, int drawSize) {
-        return drawSize > 0
-                && drawn.size() == drawSize
-                && new HashSet<>(drawn).size() == drawSize
-                && new HashSet<>(pool).containsAll(drawn);
     }
 
     /** Questões do sorteio, na ordem sorteada, sem gabarito nem feedback. */
     private List<Map<String, Object>> publicQuestions(Long quizId, List<Long> drawn) {
         Map<Long, Map<String, Object>> byId = new LinkedHashMap<>();
         for (Map<String, Object> question : jdbcTemplate.queryForList(
-                "SELECT id, order_index, statement, options_json FROM questions WHERE quiz_id = ?", quizId)) {
+                "SELECT id, statement, options_json FROM questions WHERE quiz_id = ?", quizId)) {
             question.put("options", parseOptions(question.remove("options_json").toString()));
             byId.put(((Number) question.get("id")).longValue(), question);
         }
